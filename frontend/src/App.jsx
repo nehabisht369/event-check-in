@@ -1,115 +1,106 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import ProtectedRoute from './components/ProtectedRoute';
+// // import React from "react";
+// // import ReactDOM from "react-dom/client";
+// // import { BrowserRouter, Routes, Route } from "react-router-dom";
+// // import Register from "./pages/Register";
+// // import Dashboard from "./pages/Dashboard";
+// // import CheckIn from "./pages/CheckIn";
+
+// // ReactDOM.createRoot(document.getElementById("root")).render(
+// //   <BrowserRouter>
+// //     <Routes>
+// //       <Route path="/" element={<Register />} />
+// //       <Route path="/dashboard" element={<Dashboard />} />
+// //       <Route path="/checkin" element={<CheckIn />} />
+// //     </Routes>
+// //   </BrowserRouter>
+// // );
+
+// import { Routes, Route, BrowserRouter } from "react-router-dom";
+// import Register from "./pages/Register";
+// import Dashboard from "./pages/Dashboard";
+// import CheckIn from "./pages/CheckIn";
+
+// export default function App() {
+//   return (
+//     <BrowserRouter>
+//       <Routes>
+//         <Route path="/" element={<Register />} />
+//         <Route path="/dashboard" element={<Dashboard />} />
+//         <Route path="/checkin" element={<CheckIn />} />
+//       </Routes>
+//     </BrowserRouter>
+//   );
+// }
+
+// App.jsx
+import React from "react";
+import { BrowserRouter as Router, Routes, Route, NavLink } from "react-router-dom";
+import "./App.css"; // Import normal CSS
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import CORSTest from "./components/CORSTest";
 
 // Pages
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import CheckIn from './pages/CheckIn';
-import RegisterAttendance from './pages/RegisterAttendance';
+const Home = () => <h2 className="home">Welcome to BUGBUSTERS</h2>;
+const Contact = () => <h2 className="page">Contact Us Page</h2>;
 
-// Layout Component
-import Layout from './components/Layout';
-
-// Main App Content Component
-function AppContent() {
-  const { isAuthenticated, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
+export default function App() {
   return (
-    <Routes>
-      {/* Public route */}
-      <Route
-        path="/login"
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />}
-      />
+    <Router>
+      {/* Header */}
+      <header className="header">
+        <h1 className="logo">BUGBUSTERS</h1>
+        <nav className="nav">
+          <NavLink 
+            to="/" 
+            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+          >
+            Homepage
+          </NavLink>
+          <NavLink 
+            to="/register" 
+            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+          >
+            Register
+          </NavLink>
+          <NavLink 
+            to="/dashboard" 
+            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+          >
+            Dashboard
+          </NavLink>
+          <NavLink 
+            to="/contact" 
+            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+          >
+            Contact Us
+          </NavLink>
+          <NavLink 
+            to="/cors-test" 
+            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+          >
+            CORS Test
+          </NavLink>
+        </nav>
+      </header>
 
-      {/* Protected routes */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Layout>
-              <Dashboard />
-            </Layout>
-          </ProtectedRoute>
-        }
-      />
+      {/* Routes */}
+      <main className="main">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/cors-test" element={<CORSTest />} />
+        </Routes>
+      </main>
 
-       <Route
-         path="/checkin"
-         element={
-           <ProtectedRoute>
-             <Layout>
-               <CheckIn />
-             </Layout>
-           </ProtectedRoute>
-         }
-       />
-
-       <Route
-         path="/register"
-         element={
-           <ProtectedRoute>
-             <Layout>
-               <RegisterAttendance />
-             </Layout>
-           </ProtectedRoute>
-         }
-       />
-
-       {/* Default redirect */}
-       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-       <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+      {/* Footer */}
+      <footer className="footer">
+        <p>Sample Website © 2025 BUGBUSTERS</p>
+      </footer>
+    </Router>
   );
 }
 
-// Main App Component with Auth Provider
-function App() {
-  return (
-    <AuthProvider>
-      <Router>
-        <AppContent />
-      </Router>
 
-      {/* Global Toast Notifications */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: '#333',
-            color: '#fff',
-          },
-          success: {
-            iconTheme: {
-              primary: '#10b981',
-              secondary: '#fff',
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: '#ef4444',
-              secondary: '#fff',
-            },
-          },
-        }}
-      />
-    </AuthProvider>
-  );
-}
-
-export default App;

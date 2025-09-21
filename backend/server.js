@@ -21,6 +21,7 @@ connectDB();
 // ROUTE IMPORTS
 // ========================================
 const authRoutes = require("./routes/authRoutes"); // Authentication routes
+const registerRoutes = require("./routes/registerRoutes"); // Registration routes
 const participantRoutes = require("./routes/participantRoutes"); // Participant routes
 const eventRoutes = require("./routes/eventRoutes"); // Event management routes
 const attendeeRoutes = require("./routes/attendeeRoutes"); // Attendee management routes
@@ -47,11 +48,6 @@ app.use(
     credentials: true,
   })
 );
-// Old configuration (restricted to specific frontend URL):
-// app.use(cors({
-//   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-//   credentials: true
-// }));
 
 // ========================================
 // API ROUTES
@@ -59,6 +55,7 @@ app.use(
 
 // Mount API routes with their respective prefixes
 app.use("/api/auth", authRoutes); // /api/auth/* - Authentication endpoints
+app.use("/api/register", registerRoutes); // /api/register/* - Registration endpoints
 app.use("/api/participants", participantRoutes); // /api/participants/* - Participant endpoints
 app.use("/api/events", eventRoutes); // /api/events/* - Event management endpoints
 app.use("/api/attendees", attendeeRoutes); // /api/attendees/* - Attendee management endpoints
@@ -92,7 +89,7 @@ app.use(errorHandler);
 // SERVER STARTUP
 // ========================================
 
-const PORT = config.PORT || 5001;
+const PORT = 5001;
 
 const server = app.listen(PORT, () => {
   console.log(`Server running in ${config.NODE_ENV} mode on port ${PORT}`);
@@ -151,7 +148,10 @@ const createDefaultUsers = async () => {
 
       console.log("✓ Default participant created:", defaultParticipant.email);
     } else {
-      console.log("✓ Default participant already exists:", participantExists.email);
+      console.log(
+        "✓ Default participant already exists:",
+        participantExists.email
+      );
     }
   } catch (error) {
     console.error("✗ Error creating default users:", error.message);

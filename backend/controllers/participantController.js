@@ -12,7 +12,8 @@ const generateToken = (id) => {
 // Register Participant
 const registerParticipant = async (req, res) => {
   try {
-    const { name, email, password, department, phone, position, organization } = req.body;
+    const { name, email, password, department, phone, position, organization } =
+      req.body;
 
     // Check if participant already exists
     const existingParticipant = await Participant.findOne({ email });
@@ -68,7 +69,9 @@ const loginParticipant = async (req, res) => {
     const { email, password } = req.body;
 
     // Check if participant exists
-    const participant = await Participant.findOne({ email }).select("+password");
+    const participant = await Participant.findOne({ email }).select(
+      "+password"
+    );
     if (!participant) {
       return res.status(401).json({
         success: false,
@@ -310,7 +313,8 @@ const changePassword = async (req, res) => {
 // Update participant (Admin/Organizer only)
 const updateParticipant = async (req, res) => {
   try {
-    const { name, department, phone, position, organization, status } = req.body;
+    const { name, department, phone, position, organization, status } =
+      req.body;
 
     const participant = await Participant.findByIdAndUpdate(
       req.params.id,

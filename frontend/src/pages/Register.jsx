@@ -1,27 +1,39 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "../css/Register.css"; // Import external CSS
+import { useNavigate } from "react-router-dom";
 
 const Register = () => {
+  const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", department: "" });
-  // const [qrCode, setQrCode] = useState(null);
   const [role, setRole] = useState("organiser");
+  const [qrCode, setQrCode] = useState(null);
 
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
+    console.log(role, form, "ahdshdhbh");
     e.preventDefault();
-    // try {
-    //   const res = await axios.post(
-    //     "http://localhost:5000/api/attendees/register",
-    //     form
-    //   );
-    //   setQrCode(res.data.qrCode);
-    // } catch (error) {
-    //   console.error("Error registering attendee:", error);
-    // }
+    const res = await axios.post("http://localhost:5001/api/register", form);
+    console.log(res, "resresres", res.data.qrCode);
+    setQrCode(res.data.qrCode);
+
     setForm({ name: "", email: "", department: "" });
+    // navigate("/dashboard");
+
+    // try {
+    //   // send registration data to backend
+    //   await axios.post("http://localhost:5001/api/register", { role, ...form });
+
+    //   // reset form
+    //   setForm({ name: "", email: "", department: "" });
+
+    //   // ✅ navigate to dashboard
+    //   navigate("/dashboard");
+    // } catch (err) {
+    //   console.error("Error registering user:", err);
+    // }
   };
 
   return (
@@ -46,7 +58,7 @@ const Register = () => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="space-y-4" >
           <input
             name="name"
             placeholder="Name"
@@ -72,12 +84,12 @@ const Register = () => {
           <button type="submit">Register</button>
         </form>
 
-        {/* {qrCode && (
+        {qrCode && (
           <div className="qr-section">
             <h3>Your QR Code</h3>
             <img src={qrCode} alt="QR Code" />
           </div>
-        )} */}
+        )}
       </div>
     </div>
   );

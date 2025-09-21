@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "A powerful Node.js backend system for managing event participation, attendee registration, QR code generation, and real-time analytics with AI-powered insights.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

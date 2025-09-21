@@ -1,153 +1,128 @@
-// API Configuration and Base Service
-import {
-  ApiError,
-  getErrorMessage,
-  shouldLogoutOnError,
-  shouldShowRetry,
-} from "../utils/errorHandler";
+import axios from "axios";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5001/api";
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5001/api";
 
-class ApiService {
-  constructor() {
-    this.baseURL = API_BASE_URL;
-    this.token = localStorage.getItem("token");
-  }
+// Create axios instance with default config
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000, // 10 seconds timeout
+  headers: {
+    "Content-Type": "application/json",
+  },
+  withCredentials: true, // Important for CORS with credentials
+});
 
-  // Set authentication token
-  setToken(token) {
-    this.token = token;
+// Request interceptor to add token to headers
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("auth_token");
     if (token) {
-      localStorage.setItem("token", token);
-    } else {
-      localStorage.removeItem("token");
+      config.headers.Authorization = `Bearer ${token}`;
     }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
   }
+);
 
-  // Get authentication headers
-  getHeaders() {
-    const headers = {
-      "Content-Type": "application/json",
-    };
-
-    if (this.token) {
-      headers.Authorization = `Bearer ${this.token}`;
-    }
-
-    return headers;
-  }
-
-  // Generic request method with comprehensive error handling
-  async request(endpoint, options = {}) {
-    const url = `${this.baseURL}${endpoint}`;
-    const config = {
-      headers: this.getHeaders(),
-      ...options,
-    };
-
-    try {
-      const response = await fetch(url, config);
-      const data = await response.json();
-
-      if (!response.ok) {
-        // Create a structured error with status code and additional info
-        const error = new ApiError(
-          data.error || `HTTP error! status: ${response.status}`,
-          response.status,
-          data.type || "API_ERROR"
-        );
-
-        // Add additional error information
-        error.response = response;
-        error.data = data;
-        error.endpoint = endpoint;
-        error.shouldLogout = shouldLogoutOnError(data.error, response.status);
-        error.shouldRetry = shouldShowRetry(data.error, response.status);
-        error.userMessage = getErrorMessage(data.error, response.status);
-
-        throw error;
-      }
-
-      return data;
-    } catch (error) {
-      // Handle network errors
-      if (error instanceof TypeError && error.message.includes("fetch")) {
-        const networkError = new ApiError("Network Error", 0, "NETWORK_ERROR");
-        networkError.shouldLogout = false;
-        networkError.shouldRetry = true;
-        networkError.userMessage = getErrorMessage("Network Error", 0);
-        throw networkError;
-      }
-
-      // Handle timeout errors (if using AbortController)
-      if (error.name === "AbortError") {
-        const timeoutError = new ApiError(
-          "Request Timeout",
-          0,
-          "TIMEOUT_ERROR"
-        );
-        timeoutError.shouldLogout = false;
-        timeoutError.shouldRetry = true;
-        timeoutError.userMessage = getErrorMessage("Request Timeout", 0);
-        throw timeoutError;
-      }
-
-      // If it's already an ApiError, just re-throw it
-      if (error instanceof ApiError) {
-        throw error;
-      }
-
-      // Handle other errors
-      console.error("API request failed:", error);
-      const genericError = new ApiError(
-        error.message || "An unexpected error occurred",
-        500,
-        "UNKNOWN_ERROR"
+// Response interceptor to handle common errors
+api.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  (error) => {
+    // Handle CORS errors
+    if (error.code === "ERR_NETWORK" || error.message.includes("CORS")) {
+      console.error("CORS Error:", error.message);
+      throw new Error(
+        "Network error: Please check if the backend server is running and CORS is configured correctly."
       );
-      genericError.shouldLogout = false;
-      genericError.shouldRetry = true;
-      genericError.userMessage = getErrorMessage(error.message, 500);
-      throw genericError;
     }
+
+    // Handle token expiration
+    if (error.response?.status === 401) {
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("auth_user");
+      window.location.href = "/login";
+    }
+
+    // Handle other HTTP errors
+    if (error.response?.status >= 400) {
+      const errorMessage =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        "An error occurred";
+      throw new Error(errorMessage);
+    }
+
+    return Promise.reject(error);
   }
+);
 
-  // GET request
-  async get(endpoint) {
-    return this.request(endpoint, { method: "GET" });
-  }
+// API endpoints
+export const authAPI = {
+  // Organizer authentication
+  loginOrganizer: (email, password) =>
+    api.post("/auth/login", { email, password }),
+  registerOrganizer: (data) => api.post("/auth/register", data),
+  getProfile: () => api.get("/auth/profile"),
+  updateProfile: (data) => api.put("/auth/profile", data),
+  changePassword: (data) => api.put("/auth/change-password", data),
+};
 
-  // POST request
-  async post(endpoint, data) {
-    return this.request(endpoint, {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-  }
+export const participantAPI = {
+  // Participant authentication
+  loginParticipant: (email, password) =>
+    api.post("/participants/login", { email, password }),
+  registerParticipant: (data) => api.post("/participants/register", data),
+  getProfile: () => api.get("/participants/profile"),
+  updateProfile: (data) => api.put("/participants/profile", data),
+  changePassword: (data) => api.put("/participants/change-password", data),
+};
 
-  // PUT request
-  async put(endpoint, data) {
-    return this.request(endpoint, {
-      method: "PUT",
-      body: JSON.stringify(data),
-    });
-  }
+export const registerAPI = {
+  // Unified registration
+  registerUser: (data) => api.post("/register/", data),
+  registerOrganizer: (data) => api.post("/register/organizer", data),
+  registerParticipant: (data) => api.post("/register/participant", data),
+  getStats: () => api.get("/register/stats"),
+};
 
-  // DELETE request
-  async delete(endpoint) {
-    return this.request(endpoint, { method: "DELETE" });
-  }
+export const eventAPI = {
+  createEvent: (data) => api.post("/events/", data),
+  getAllEvents: (params) => api.get("/events/", { params }),
+  getEventById: (id) => api.get(`/events/${id}`),
+  updateEvent: (id, data) => api.put(`/events/${id}`, data),
+  deleteEvent: (id) => api.delete(`/events/${id}`),
+  getEventStats: (id) => api.get(`/events/${id}/stats`),
+  getUpcomingEvents: (params) => api.get("/events/upcoming", { params }),
+  searchEvents: (params) => api.get("/events/search", { params }),
+  cloneEvent: (id) => api.post(`/events/${id}/clone`),
+  getEventAnalytics: (id) => api.get(`/events/${id}/analytics`),
+};
 
-  // PATCH request
-  async patch(endpoint, data) {
-    return this.request(endpoint, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    });
-  }
-}
+export const attendeeAPI = {
+  registerAttendee: (data) => api.post("/attendees/register", data),
+  checkInAttendee: (data) => api.post("/attendees/checkin", data),
+  getAllAttendees: (params) => api.get("/attendees/", { params }),
+  getAttendeeById: (id) => api.get(`/attendees/${id}`),
+  updateAttendee: (id, data) => api.put(`/attendees/${id}`, data),
+  deleteAttendee: (id) => api.delete(`/attendees/${id}`),
+  getStats: () => api.get("/attendees/stats"),
+  bulkRegisterAttendees: (data) => api.post("/attendees/bulk-register", data),
+  exportAttendees: (params) => api.get("/attendees/export", { params }),
+  getAttendeeHistory: (params) => api.get("/attendees/history", { params }),
+};
 
-// Create singleton instance
-const apiService = new ApiService();
+export const insightsAPI = {
+  getInsights: (params) => api.get("/insights/", { params }),
+  getEventInsights: (eventId) => api.get(`/insights/?eventId=${eventId}`),
+};
 
-export default apiService;
+// Utility functions
+export const testConnection = () => api.get("/health");
+export const testCORS = () => api.get("/cors-test");
+
+export default api;
