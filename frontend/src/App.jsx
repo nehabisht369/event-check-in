@@ -75,12 +75,7 @@ export default function App() {
           >
             Contact Us
           </NavLink>
-          <NavLink 
-            to="/cors-test" 
-            className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
-          >
-            CORS Test
-          </NavLink>
+         
         </nav>
       </header>
 
